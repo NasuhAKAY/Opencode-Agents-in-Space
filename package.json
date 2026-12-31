@@ -1,0 +1,1 @@
+{"name":"opencode-agents-in-space","version":"0.1.0","description":"3D space station visualizer for OpenCode agents","bin":{"opencode-agents-in-space":"server.js"},"scripts":{"start":"node server.js","demo":"node server.js --demo"},"engines":{"node":">=18"},"license":"MIT"}
