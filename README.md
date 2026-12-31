@@ -10,5 +10,6 @@ The URL and password are read from `opencode service status` and `opencode servi
 Requires Node.js 18+. Three.js loads from cdnjs, so the browser needs internet access.
 Status: early version; live mode has not yet been tested against a real OpenCode install.
 
-<img width="1919" height="910" alt="Ekran görüntüsü 2027-01-01 012226" src="https://github.com/user-attachments/assets/67955729-3099-4d26-85a8-056d9b13c414" />
+<img width="1600" height="850" alt="s" src="https://github.com/user-attachments/assets/aea18a3a-b40a-4a32-b433-ef96b0ff2684" />
+
 
