@@ -1,0 +1,123 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenCode Space Station</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--bg:#050a16;--p:#0b1428cc;--line:#1e3358;--ink:#dce8ff;--dim:#7f93ba;--cy:#59d3ff;--am:#ffc46b;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:13px 'Exo 2',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{display:flex;flex-direction:column}
+header,footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line)}
+footer{border:0;color:var(--dim);font-size:11px;padding:4px 16px}
+h1{font-size:18px;font-weight:600}.d{color:var(--dim)}
+button,select{font:inherit;color:var(--ink);background:#0b1428;border:1px solid var(--line);padding:5px 10px;border-radius:3px;cursor:pointer}
+button.on{border-color:var(--cy);color:var(--cy)}
+#stage{position:relative;flex:1;min-height:380px;overflow:hidden}
+canvas{position:absolute;left:0;top:0;touch-action:none}
+.tag{position:absolute;width:150px;transform:translate(-50%,0);background:var(--p);border:1px solid var(--line);border-top:2px solid var(--c);border-radius:3px;padding:6px 9px;pointer-events:none}
+.tag b{display:block;font-size:14px}.tag div{display:flex;justify-content:space-between;color:var(--dim)}.tag span{color:var(--ink)}
+.note{position:absolute;bottom:6px;color:var(--dim);font-size:11px}
+#grid{display:grid;grid-template-columns:2fr 1.4fr 1fr 1.4fr 1fr 1fr;gap:8px;padding:8px 12px}
+section{background:var(--p);border:1px solid var(--line);border-radius:3px;padding:10px;height:200px;overflow:auto;min-width:0}
+h2{font-size:12px;font-weight:600;color:var(--dim);margin-bottom:8px}
+.r{display:flex;gap:6px;align-items:center;white-space:nowrap;line-height:1.55}
+.r i{flex:1;height:5px}.r i s{display:block;height:100%;background:linear-gradient(90deg,#24508f,var(--cy))}
+.h{width:11px;height:11px;border-radius:2px;background:var(--cy)}
+.big{font-size:32px;font-weight:300}
+@media(max-width:1100px){html,body{height:auto}#grid{grid-template-columns:1fr 1fr}#stage{flex:none;height:60vh}}
+@media(max-width:560px){#grid{grid-template-columns:1fr}.tag{width:112px;font-size:11px}}
+</style></head><body>
+<header><div><h1 data-t="title"></h1><div class="d" id="sub"></div></div>
+<div><button class="on" id="all" data-t="all"></button> <button id="one" data-t="one"></button> <select id="sel"></select> <button id="pause" data-t="pause"></button><div class="d" id="status"></div></div></header>
+<div id="stage"></div>
+<div id="grid"><section><h2 data-t="log"></h2><div id="logB"></div></section><section><h2 data-t="hourly"></h2><div id="hourlyB"></div></section><section><h2 data-t="cache"></h2><div id="cacheB"></div></section><section><h2 data-t="heat"></h2><div id="heatB"></div></section><section><h2 data-t="today"></h2><div id="todayB"></div></section><section><h2 data-t="ledger"></h2><div id="ledgerB"></div></section></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="/i18n.js"></script><script>
+const $=s=>document.querySelector(s),T=THREE,stage=$('#stage'),scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.1,500);
+const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(ren.domElement);
+const V=(x,y,z)=>new T.Vector3(x,y,z),add=(o,p)=>((p||scene).add(o),o);
+const std=(c,e,m)=>new T.MeshStandardMaterial({color:c,emissive:e||0,metalness:m===undefined?.7:m,roughness:.4});
+const mesh=(g,m,p,x,y,z)=>{const o=add(new T.Mesh(g,m),p);o.position.set(x||0,y||0,z||0);return o};
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return new T.CanvasTexture(c)}
+const dot=tex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.25,'#fff9');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64)});
+const glow=(c,s,o,p)=>{const g=add(new T.Sprite(new T.SpriteMaterial({map:dot,color:c,opacity:o,blending:T.AdditiveBlending,depthWrite:false})),p);g.scale.set(s,s,1);return g};
+add(new T.AmbientLight(0x33446a,1));const sun=add(new T.DirectionalLight(0xfff0dd,1.4));sun.position.set(-8,6,7);
+const stars=add(new T.Points(new T.BufferGeometry().setFromPoints(Array.from({length:2200},()=>V(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(90+Math.random()*90))),new T.PointsMaterial({color:0xbcd0ff,size:.45,map:dot,transparent:true,depthWrite:false})));
+[[0x2448a8,-50,10,-70,90],[0x5b2a8c,55,-15,-80,80],[0x0f6f86,20,30,-90,60]].forEach(n=>glow(n[0],n[4],.28).position.set(n[1],n[2],n[3]));
+// gaz devi
+const bands=tex(8,256,g=>{for(let y=0;y<256;y++){g.fillStyle=`hsl(${215+Math.sin(y/11)*18},45%,${24+Math.sin(y/7)*8+Math.sin(y/23)*9}%)`;g.fillRect(0,y,8,1)}});
+const planet=mesh(new T.SphereGeometry(11,48,32),new T.MeshStandardMaterial({map:bands,roughness:1}),scene,-24,-9,-28);
+glow(0x3d7dff,32,.35).position.set(-24,-9,-30);
+// ana istasyon
+const hub=add(new T.Group());
+mesh(new T.CylinderGeometry(.8,.8,2.2,16),std(0xb8c4da),hub);
+mesh(new T.SphereGeometry(1.15,32,24),std(0x8fa2c4,0x0a2038),hub);
+const rings=[[2.3,.16,1.57],[3,.04,1.2],[3.3,.02,1.9]].map(([r,t,x])=>{const m=mesh(new T.TorusGeometry(r,t,10,90),std(0x9fb2d6,0x123456),hub);m.rotation.x=x;return m});
+for(let i=0;i<4;i++){const s=mesh(new T.BoxGeometry(4.4,.08,.08),std(0x667799),rings[0]);s.rotation.z=i*Math.PI/4}
+glow(0x59d3ff,7,.45,hub);
+
+const nodes={},C={working:0xffc46b,done:0x59d3ff,idle:0x8fb4ff,error:0xff4d6a,waiting:0xff7ae0};
+let S,L=I18N.en,only=false,paused=false,yaw=0,pitch=.35,drag,W,H,t=0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>v>=1e6?(v/1e6).toFixed(1)+'m':v>=1e3?(v/1e3).toFixed(1)+'k':String(v|0);
+const root=a=>{const seen=new Set();while(a.parent&&S.agents[a.parent]&&!seen.has(a.id)){seen.add(a.id);a=S.agents[a.parent]}return a};
+function node(a){
+  const g=add(new T.Group());
+  mesh(new T.CylinderGeometry(.35,.35,1.1,12),std(0xc5cfe2),g).rotation.z=1.57;
+  [-1,1].forEach(k=>mesh(new T.BoxGeometry(.7,.04,1.3),std(0x1b3f86,0x08183a),g,0,0,k*1.05));
+  const light=glow(0xffffff,3,.4,g),line=add(new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({transparent:true,opacity:.45})));
+  const dots=Array.from({length:14},()=>({u:Math.random(),s:glow(0xffffff,.35,.9)}));
+  const el=document.createElement('div');el.className='tag';stage.append(el);
+  return{g,light,line,dots,el,curve:null};
+}
+function render(){
+  L=I18N[S.lang];document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t==='pause'&&paused?'resume':e.dataset.t]);
+  const every=Object.values(S.agents),roots=every.filter(a=>!a.parent).sort((a,b)=>b.updated-a.updated);
+  const sel=$('#sel'),cur=sel.value,ids=roots.map(a=>a.id).join();
+  if(sel.dataset.ids!==ids){sel.dataset.ids=ids;sel.innerHTML=roots.map(a=>`<option value="${esc(a.id)}">${esc(a.title)}</option>`).join('');if(roots.some(a=>a.id===cur))sel.value=cur}
+  const day=new Date().setHours(0,0,0,0);
+  const list=every.filter(a=>only?root(a).id===sel.value:a.updated>Date.now()-144e5).sort((a,b)=>b.updated-a.updated).slice(0,9);
+  const main=list.find(a=>!a.parent);
+  for(const id in nodes)if(!list.some(a=>a.id===id)){const n=nodes[id];scene.remove(n.g,n.line,...n.dots.map(d=>d.s));n.el.remove();delete nodes[id]}
+  const others=list.filter(a=>a!==main);
+  list.forEach(a=>{
+    const n=nodes[a.id]||(nodes[a.id]=node(a)),i=others.indexOf(a),an=i/Math.max(others.length,1)*6.283+.5;
+    const p=a===main?V(0,0,0):V(Math.cos(an)*7.5,Math.sin(an*2)*1.5,Math.sin(an)*5);
+    n.g.position.copy(p);n.g.visible=n.line.visible=a!==main;n.a=a;n.main=a===main;
+    n.curve=new T.QuadraticBezierCurve3(p,p.clone().multiplyScalar(.5).add(V(0,2,0)),V(0,0,0));
+    n.line.geometry.setFromPoints(n.curve.getPoints(40));n.line.material.color.set(C[a.state]);n.light.material.color.set(C[a.state]);
+    n.el.style.setProperty('--c','#'+C[a.state].toString(16).padStart(6,'0'));
+    n.el.innerHTML=`<b>${esc(a.name)}</b><div>${L.model}<span>${esc(a.model)}</span></div><div>${L.state}<span>${L[a.state]}</span></div><div>token<span>${num(a.tokens)}</span></div>`;
+  });
+  const today=every.filter(a=>a.updated>=day),sum=k=>today.reduce((s,a)=>s+a[k],0);
+  $('#sub').textContent=`opencode${S.demo?' (demo)':''}, ${list.length} agents, ${S.calls} ${L.calls}`;
+  $('#status').textContent=`● ${S.live?L.live:L.offline}, ${list.filter(a=>a.state==='working').length} ${L.running}, ${Object.keys(S.approvals).length} ${L.approvals}`;
+  $('#logB').innerHTML=S.log.map(e=>`<div class="r" dir="ltr"><span class="d">${new Date(e.time).toTimeString().slice(0,5)}</span>${esc(e.name)} → ${esc(e.text)}</div>`).join('');
+  const max=Math.max(1,...S.hours),now=new Date().getHours();
+  $('#hourlyB').innerHTML=Array.from({length:12},(_,i)=>(now-11+i+24)%24).map(h=>`<div class="r" style="line-height:1.1"><span class="d">${String(h).padStart(2,'0')}</span><i><s style="width:${S.hours[h]/max*100}%"></s></i>${num(S.hours[h])}</div>`).join('');
+  $('#cacheB').innerHTML=`<div class="big">${sum('input')?Math.round(sum('cache')/sum('input')*100):0}%</div>`;
+  const slot=Math.floor(Date.now()/3e5);
+  $('#heatB').innerHTML=list.map(a=>`<div class="r" style="gap:2px"><span style="width:62px;overflow:hidden">${esc(a.name)}</span>${Array.from({length:12},(_,i)=>`<span class="h" style="opacity:${.12+Math.min((S.heat[a.id]||{})[slot-11+i]||0,9)/10}"></span>`).join('')}</div>`).join('');
+  $('#todayB').innerHTML=`<div class="big">${num(sum('tokens'))}</div><div style="color:var(--am)">≈ $${sum('cost').toFixed(2)}</div>`;
+  $('#ledgerB').innerHTML=list.map(a=>`<p>[${L[a.state]}] ${esc(a.name)}</p>`).join('');
+}
+$('#all').onclick=$('#one').onclick=e=>{only=e.target.id==='one';$('#all').className=only?'':'on';$('#one').className=only?'on':'';S&&render()};
+$('#sel').onchange=()=>S&&render();
+$('#pause').onclick=()=>{paused=!paused;S&&render()};
+new EventSource('/events').onmessage=e=>{S=JSON.parse(e.data);render()};
+const el=ren.domElement;el.onpointerdown=e=>{drag=e;el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag.clientX)*.005;pitch=Math.max(-.3,Math.min(1.1,pitch+(e.clientY-drag.clientY)*.004));drag=e};
+const clock=new T.Clock();
+(function loop(){
+  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
+  if(stage.clientWidth!==W||stage.clientHeight!==H){W=stage.clientWidth;H=stage.clientHeight;ren.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()}
+  if(!paused){t+=dt;rings[0].rotation.z+=dt*.25;rings[1].rotation.y+=dt*.15;planet.rotation.y+=dt*.02}
+  const d=Math.max(20,32/cam.aspect);cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+  for(const n of Object.values(nodes)){
+    const on=n.a.state==='working';
+    n.dots.forEach(o=>{o.s.visible=!n.main&&on;if(!paused)o.u=(o.u+dt*.3)%1;n.curve.getPoint(o.u,o.s.position)});
+    if(!paused&&!n.main)n.g.rotation.x=Math.sin(t+n.g.position.x)*.2;
+    const v=n.g.position.clone().add(V(0,n.main?-2.4:-.8,0)).project(cam);
+    n.el.style.left=(v.x+1)*W/2+'px';n.el.style.top=Math.min(H-90,(1-v.y)*H/2)+'px';
+  }
+  ren.render(scene,cam);
+})();
+</script></body></html>
