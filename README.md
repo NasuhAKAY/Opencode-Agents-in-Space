@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 # 🚀 Opencode Agents in Space
 
@@ -12,7 +12,7 @@
 
 ## Try it in one command
 
-    npx github:KULLANICI/opencode-agents-in-space --demo
+    npx github:NasuhAKAY/opencode-agents-in-space --demo
 
 Then open http://127.0.0.1:4777. Drop `--demo` to watch your own sessions.
 
@@ -39,3 +39,4 @@ This project is not affiliated with or endorsed by NASA or OpenCode.
 Issues and pull requests are welcome: new themes, languages and agent animations.
 
 If you enjoy it, a ⭐ helps others find it.
+
