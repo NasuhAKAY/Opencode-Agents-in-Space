@@ -9,3 +9,5 @@ Options: `--lang` tr, en, zh, hi, es, fr, ar, bn, pt, ru · `--port` (4777) · `
 The URL and password are read from `opencode service status` and `opencode service get password`.
 Requires Node.js 18+. Three.js loads from cdnjs, so the browser needs internet access.
 Status: early version; live mode has not yet been tested against a real OpenCode install.
+
+<img width="1913" height="906" alt="Ekran görüntüsü 2027-01-01 010804" src="https://github.com/user-attachments/assets/0b9aaec3-0ecc-4e09-990e-f6209cd4d45b" />
